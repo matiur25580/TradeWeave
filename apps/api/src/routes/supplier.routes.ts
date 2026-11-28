@@ -168,7 +168,7 @@ supplierRouter.post('/:supplierId/status', requirePermission('trade:write'), asy
   }
   const previousStatus = supplier.status;
   supplier.status = nextStatus;
-  supplier.updatedBy = req.auth.userId as any;
+  supplier.updatedBy = new Types.ObjectId(req.auth.userId);
   await supplier.save();
   await SupplierAuditEvent.create({ organizationId: req.organization.id, supplierId: supplier._id, actorId: req.auth.userId, action: 'supplier.status_changed', changes: { status: { from: previousStatus, to: nextStatus } }, requestId: req.requestId });
   res.json({ supplier: safeSupplier(supplier.toObject()) });
