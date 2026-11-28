@@ -72,6 +72,9 @@ The web app is exposed on port 8080, the API on port 4000, and MongoDB on port 2
 | WEB_ORIGIN | Allowed browser origin | http://localhost:5173 |
 | MONGODB_URI | MongoDB connection string | mongodb://localhost:27017/tradeweave |
 | LOG_LEVEL | Application log verbosity | info |
+| AUTH_ACCESS_TOKEN_SECRET | HS256 access-token signing secret (unique, high entropy in production) | development-only default |
+| AUTH_ACCESS_TOKEN_TTL | Access-token lifetime | 15m |
+| AUTH_REFRESH_TOKEN_DAYS | Refresh-session lifetime in days | 30 |
 
 Never commit a real `.env` file or production secrets.
 
