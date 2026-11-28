@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { z } from 'zod';
 import { authenticate } from '../middleware/authenticate.js';
@@ -5,7 +6,6 @@ import { requireOrganizationContext } from '../middleware/organization-context.j
 import { requirePermission } from '../middleware/require-permission.js';
 import { Organization } from '../models/organization.model.js';
 import { Membership } from '../models/membership.model.js';
-import { User } from '../models/user.model.js';
 
 export const organizationRouter = Router();
 organizationRouter.use(authenticate);
@@ -26,7 +26,7 @@ organizationRouter.post('/', async (req, res) => {
     return;
   }
   const slugBase = parsed.data.name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'organization';
-  const organization = await Organization.create({ name: parsed.data.name, slug: `${slugBase}-${crypto.randomUUID().slice(0, 8)}`, createdBy: req.auth.userId });
+  const organization = await Organization.create({ name: parsed.data.name, slug: `${slugBase}-${randomUUID().slice(0, 8)}`, createdBy: req.auth.userId });
   try {
     await Membership.create({ organizationId: organization._id, userId: req.auth.userId, role: 'owner', status: 'active' });
   } catch (error) {
