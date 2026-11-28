@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NextFunction, Request, Response } from 'express';
 
-const membershipFindOne = vi.fn();
-const organizationFindOne = vi.fn();
+const { membershipFindOne, organizationFindOne } = vi.hoisted(() => ({ membershipFindOne: vi.fn(), organizationFindOne: vi.fn() }));
 vi.mock('../models/membership.model.js', () => ({ Membership: { findOne: membershipFindOne } }));
 vi.mock('../models/organization.model.js', () => ({ Organization: { findOne: organizationFindOne } }));
 
