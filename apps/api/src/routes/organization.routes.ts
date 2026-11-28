@@ -49,6 +49,35 @@ organizationRouter.get('/members', requireOrganizationContext, requirePermission
   res.json({ members });
 });
 
+organizationRouter.post('/members', requireOrganizationContext, requirePermission('members:manage'), async (req, res) => {
+  const parsed = z.object({ email: z.string().email().max(254).transform((value) => value.toLowerCase()), role: z.enum(['admin', 'member', 'viewer']).default('member') }).safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Provide a valid registered user email and role.', requestId: req.requestId } });
+    return;
+  }
+  const user = await (await import('../models/user.model.js')).User.findOne({ email: parsed.data.email, status: 'active' }).select('name email');
+  if (!user) {
+    res.status(404).json({ error: { code: 'USER_NOT_FOUND', message: 'The user must create a TradeWeave account before being added to an organization.', requestId: req.requestId } });
+    return;
+  }
+  const existing = await Membership.findOne({ organizationId: req.organization?.id, userId: user._id });
+  if (existing?.status === 'active') {
+    res.status(409).json({ error: { code: 'MEMBERSHIP_ALREADY_EXISTS', message: 'This user is already an active organization member.', requestId: req.requestId } });
+    return;
+  }
+  if (existing) {
+    existing.role = parsed.data.role;
+    existing.status = 'active';
+    existing.invitedBy = req.auth?.userId;
+    existing.joinedAt = new Date();
+    await existing.save();
+    res.status(200).json({ membership: { id: existing.id, userId: user.id, name: user.name, email: user.email, role: existing.role } });
+    return;
+  }
+  const membership = await Membership.create({ organizationId: req.organization?.id, userId: user._id, role: parsed.data.role, status: 'active', invitedBy: req.auth?.userId });
+  res.status(201).json({ membership: { id: membership.id, userId: user.id, name: user.name, email: user.email, role: membership.role } });
+});
+
 organizationRouter.patch('/members/:membershipId/role', requireOrganizationContext, requirePermission('members:manage'), async (req, res) => {
   const parsed = z.object({ role: z.enum(['admin', 'member', 'viewer']) }).safeParse(req.body);
   if (!parsed.success) {
