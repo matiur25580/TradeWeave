@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Router, type Request, type Response } from 'express';
+import rateLimit from 'express-rate-limit';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { env } from '../config/env.js';
@@ -11,6 +12,7 @@ import { RefreshSession } from '../models/refresh-session.model.js';
 import { authenticate } from '../middleware/authenticate.js';
 
 export const authRouter = Router();
+authRouter.use(rateLimit({ windowMs: 15 * 60_000, limit: 10, standardHeaders: 'draft-8', legacyHeaders: false }));
 const credentialsSchema = z.object({ email: z.string().email().max(254).transform((value) => value.toLowerCase()), password: z.string().min(12).max(128) });
 const registerSchema = credentialsSchema.extend({ name: z.string().trim().min(2).max(100), organizationName: z.string().trim().min(2).max(120) });
 const refreshCookie = 'tw_refresh';
