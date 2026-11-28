@@ -1,18 +1,38 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { app } from './app.js';
 
-const server = app.listen(0);
+let server: ReturnType<typeof app.listen> | undefined;
 let baseUrl = '';
 
 beforeAll(async () => {
-  await new Promise<void>((resolve) => server.once('listening', resolve));
-  const address = server.address();
-  if (!address || typeof address === 'string') throw new Error('Test server did not bind a TCP port.');
-  baseUrl = `http://127.0.0.1:${address.port}`;
+  await new Promise<void>((resolve, reject) => {
+    server = app.listen(0, () => {
+      const address = server?.address();
+      if (!address || typeof address === 'string') {
+        reject(new Error('Test server did not bind a TCP port.'));
+        return;
+      }
+
+      baseUrl = `http://127.0.0.1:${address.port}`;
+      resolve();
+    });
+
+    server.once('error', reject);
+  });
 });
 
-afterAll(() => {
-  server.close();
+afterAll(async () => {
+  if (!server?.listening) return;
+
+  await new Promise<void>((resolve, reject) => {
+    server?.close((error) => {
+      if (error) {
+        reject(error);
+        return;
+      }
+      resolve();
+    });
+  });
 });
 
 describe('API foundation', () => {
