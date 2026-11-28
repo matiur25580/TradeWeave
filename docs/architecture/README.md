@@ -20,3 +20,9 @@ Helmet supplies secure HTTP headers. CORS is restricted to WEB_ORIGIN. JSON payl
 ## Data layer
 
 Mongoose is configured centrally. Domain schemas and tenant-scoped indexes will be added with the relevant domain milestones.
+
+## Supplier domain
+
+Supplier records are organization-scoped. Every read and write resolves the authenticated user's active membership before querying by the server-derived organization ID. Supplier codes are unique within an organization, not globally. The supplier lifecycle is explicit (draft, active, on hold, blocked, archived); archived records are immutable through the API. Supplier changes append audit events containing the actor, action, change summary, and request correlation ID.
+
+The API exposes paginated supplier listing with name/code/legal-name search and status, type, and country filters. Supplier evidence/document storage, external registry verification, sanctions screening, and procurement workflows are intentionally deferred.
