@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import { Membership } from '../models/membership.model.js';
 import { Organization } from '../models/organization.model.js';
+import type { OrganizationRole } from '../auth/permissions.js';
 
 export async function requireOrganizationContext(req: Request, res: Response, next: NextFunction): Promise<void> {
   const organizationId = req.header('x-organization-id');
@@ -23,6 +24,6 @@ export async function requireOrganizationContext(req: Request, res: Response, ne
     return;
   }
   req.organization = { id: organization._id.toString(), name: organization.name, slug: organization.slug };
-  req.membership = { id: membership._id.toString(), role: membership.role };
+  req.membership = { id: membership._id.toString(), role: membership.role as OrganizationRole };
   next();
 }
