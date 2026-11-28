@@ -32,6 +32,8 @@ export default function App() {
   const [password, setPassword] = useState('');
   const [organizationName, setOrganizationName] = useState('');
   const [newOrganization, setNewOrganization] = useState('');
+  const [memberEmail, setMemberEmail] = useState('');
+  const [memberRole, setMemberRole] = useState<'admin' | 'member' | 'viewer'>('member');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -85,6 +87,15 @@ export default function App() {
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Unable to create organization.'); }
   }
 
+  async function addMember(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setError('');
+    try {
+      await request('/organizations/members', token, organizationId, { method: 'POST', body: JSON.stringify({ email: memberEmail, role: memberRole }) });
+      const result = await request<{ members: Member[] }>('/organizations/members', token, organizationId);
+      setMembers(result.members); setMemberEmail('');
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Unable to add member.'); }
+  }
+
   async function signOut() {
     await request<void>('/auth/logout', undefined, undefined, { method: 'POST' }).catch(() => undefined);
     setUser(null); setToken(''); setOrganizations([]); setOrganizationId(''); setMembers([]);
@@ -131,6 +142,7 @@ export default function App() {
             </article>
             <article className="panel"><div className="panel-heading"><div><p className="eyebrow">ACCESS CONTROL</p><h2>Organization members</h2></div><span className="count">{members.length}</span></div>
               {!organizationId ? <p className="muted">Select an organization to view its members.</p> : members.length === 0 ? <p className="muted">No active members found.</p> : <div className="member-list">{members.map((member) => <div className="member" key={member.membershipId}><span className="avatar">{member.name.slice(0, 1).toUpperCase()}</span><div><strong>{member.name}</strong><span>{member.email}</span></div><span className={`role role-${member.role}`}>{member.role}</span></div>)}</div>}
+              {activeOrganization && (activeOrganization.role === 'owner' || activeOrganization.role === 'admin') && <form className="create-org" onSubmit={addMember}><label>Add an existing TradeWeave user<input type="email" value={memberEmail} onChange={(event) => setMemberEmail(event.target.value)} placeholder="colleague@company.com" required /></label><label>Organization role<select value={memberRole} onChange={(event) => setMemberRole(event.target.value as 'admin' | 'member' | 'viewer')}><option value="member">Member</option><option value="viewer">Viewer</option><option value="admin">Admin</option></select></label><button className="secondary">Add member</button></form>}
               <p className="hint">Membership and permissions are resolved by the API for every organization-scoped request.</p>
             </article>
           </div>
