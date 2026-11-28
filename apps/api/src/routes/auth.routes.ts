@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Router } from 'express';
+import { Router, type Request, type Response } from 'express';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { env } from '../config/env.js';
@@ -13,21 +13,21 @@ import { authenticate } from '../middleware/authenticate.js';
 export const authRouter = Router();
 const credentialsSchema = z.object({ email: z.string().email().max(254).transform((value) => value.toLowerCase()), password: z.string().min(12).max(128) });
 const registerSchema = credentialsSchema.extend({ name: z.string().trim().min(2).max(100), organizationName: z.string().trim().min(2).max(120) });
-const refreshCookie = '__Host-tw_refresh';
+const refreshCookie = 'tw_refresh';
 
 function cookieOptions(): string {
   return `Path=/api/v1/auth; HttpOnly; SameSite=Lax; Max-Age=${env.AUTH_REFRESH_TOKEN_DAYS * 86400}${env.NODE_ENV === 'production' ? '; Secure' : ''}`;
 }
-function setRefreshCookie(res: Parameters<Parameters<typeof authRouter.post>[1]>[1], token: string): void {
+function setRefreshCookie(res: Response, token: string): void {
   res.setHeader('Set-Cookie', `${refreshCookie}=${token}; ${cookieOptions()}`);
 }
-function clearRefreshCookie(res: Parameters<Parameters<typeof authRouter.post>[1]>[1]): void {
+function clearRefreshCookie(res: Response): void {
   res.setHeader('Set-Cookie', `${refreshCookie}=; Path=/api/v1/auth; HttpOnly; SameSite=Lax; Max-Age=0${env.NODE_ENV === 'production' ? '; Secure' : ''}`);
 }
 function readRefreshCookie(header: string | undefined): string | undefined {
   return header?.split(';').map((part) => part.trim()).find((part) => part.startsWith(`${refreshCookie}=`))?.slice(refreshCookie.length + 1);
 }
-async function issueSession(user: { id: string; email: string }, req: Parameters<Parameters<typeof authRouter.post>[1]>[0], res: Parameters<Parameters<typeof authRouter.post>[1]>[1], familyId = randomUUID()) {
+async function issueSession(user: { id: string; email: string }, req: Request, res: Response, familyId = randomUUID()) {
   const refreshToken = createRefreshToken();
   const tokenHash = hashRefreshToken(refreshToken);
   await RefreshSession.create({
@@ -142,14 +142,11 @@ authRouter.post('/logout', async (req, res) => {
   res.status(204).send();
 });
 
-authRouter.get('/me', (req, res, next) => {
-  void next;
-  return authenticate(req, res, async () => {
-    const user = await User.findOne({ _id: req.auth?.userId, status: 'active' }).select('name email');
-    if (!user) {
-      res.status(401).json({ error: { code: 'ACCOUNT_UNAVAILABLE', message: 'The account is unavailable.', requestId: req.requestId } });
-      return;
-    }
-    res.json({ user: { id: user.id, name: user.name, email: user.email } });
-  });
+authRouter.get('/me', authenticate, async (req, res) => {
+  const user = await User.findOne({ _id: req.auth?.userId, status: 'active' }).select('name email');
+  if (!user) {
+    res.status(401).json({ error: { code: 'ACCOUNT_UNAVAILABLE', message: 'The account is unavailable.', requestId: req.requestId } });
+    return;
+  }
+  res.json({ user: { id: user.id, name: user.name, email: user.email } });
 });
