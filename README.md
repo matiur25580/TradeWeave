@@ -84,6 +84,24 @@ Never commit a real `.env` file or production secrets.
 - Separate liveness and readiness checks.
 - Tenant isolation and authorization will be enforced server-side when identity and domain modules are introduced.
 
+## Identity and organization access
+
+Milestone 2 adds the following API surface:
+
+| Method | Endpoint | Access |
+| --- | --- | --- |
+| POST | `/api/v1/auth/register` | Public; creates the first organization and owner membership |
+| POST | `/api/v1/auth/login` | Public |
+| POST | `/api/v1/auth/refresh` | HttpOnly refresh cookie |
+| POST | `/api/v1/auth/logout` | Revokes the current refresh session |
+| GET | `/api/v1/auth/me` | Bearer access token |
+| GET / POST | `/api/v1/organizations` | Bearer access token |
+| GET | `/api/v1/organizations/current` | Bearer token + verified `X-Organization-Id` |
+| GET / POST | `/api/v1/organizations/members` | Tenant membership + `members:read/manage` permission |
+| PATCH / DELETE | `/api/v1/organizations/members/:membershipId` | Tenant membership + `members:manage` permission |
+
+Organization member provisioning currently supports existing TradeWeave accounts; invitation emails and first-time invite acceptance are future work. See [identity and tenant security](docs/architecture/identity-and-tenancy.md) for the threat model and role boundaries.
+
 ## Project roadmap
 
 See [docs/roadmap.md](docs/roadmap.md) and [architecture notes](docs/architecture/README.md).
