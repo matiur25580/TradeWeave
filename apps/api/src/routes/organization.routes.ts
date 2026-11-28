@@ -6,6 +6,7 @@ import { requireOrganizationContext } from '../middleware/organization-context.j
 import { requirePermission } from '../middleware/require-permission.js';
 import { Organization } from '../models/organization.model.js';
 import { Membership } from '../models/membership.model.js';
+import { User } from '../models/user.model.js';
 
 export const organizationRouter = Router();
 organizationRouter.use(authenticate);
@@ -55,7 +56,7 @@ organizationRouter.post('/members', requireOrganizationContext, requirePermissio
     res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Provide a valid registered user email and role.', requestId: req.requestId } });
     return;
   }
-  const user = await (await import('../models/user.model.js')).User.findOne({ email: parsed.data.email, status: 'active' }).select('name email');
+  const user = await User.findOne({ email: parsed.data.email, status: 'active' }).select('name email');
   if (!user) {
     res.status(404).json({ error: { code: 'USER_NOT_FOUND', message: 'The user must create a TradeWeave account before being added to an organization.', requestId: req.requestId } });
     return;
@@ -68,7 +69,7 @@ organizationRouter.post('/members', requireOrganizationContext, requirePermissio
   if (existing) {
     existing.role = parsed.data.role;
     existing.status = 'active';
-    existing.invitedBy = req.auth?.userId;
+    existing.set('invitedBy', req.auth?.userId);
     existing.joinedAt = new Date();
     await existing.save();
     res.status(200).json({ membership: { id: existing.id, userId: user.id, name: user.name, email: user.email, role: existing.role } });
