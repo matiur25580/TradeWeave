@@ -64,7 +64,7 @@ organizationRouter.patch('/members/:membershipId/role', requireOrganizationConte
     res.status(403).json({ error: { code: 'OWNER_ROLE_PROTECTED', message: 'Only an owner can change an owner membership.', requestId: req.requestId } });
     return;
   }
-  if (target.role === 'owner' && parsed.data.role !== 'admin') {
+  if (target.role === 'owner') {
     const ownerCount = await Membership.countDocuments({ organizationId: req.organization?.id, role: 'owner', status: 'active' });
     if (ownerCount <= 1) {
       res.status(409).json({ error: { code: 'LAST_OWNER_REQUIRED', message: 'Promote another owner before changing the last owner role.', requestId: req.requestId } });
