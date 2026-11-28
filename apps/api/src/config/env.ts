@@ -11,7 +11,7 @@ const envSchema = z.object({
   AUTH_ACCESS_TOKEN_TTL: z.string().default('15m'),
   AUTH_REFRESH_TOKEN_DAYS: z.coerce.number().int().min(1).max(90).default(30),
 }).superRefine((value, context) => {
-  if (value.NODE_ENV === 'production' && value.AUTH_ACCESS_TOKEN_SECRET === 'tradeweave-development-secret-change-before-production') {
+  if (value.NODE_ENV === 'production' && (value.AUTH_ACCESS_TOKEN_SECRET === 'tradeweave-development-secret-change-before-production' || value.AUTH_ACCESS_TOKEN_SECRET.startsWith('replace-this-'))) {
     context.addIssue({ code: 'custom', path: ['AUTH_ACCESS_TOKEN_SECRET'], message: 'A unique AUTH_ACCESS_TOKEN_SECRET is required in production.' });
   }
 });
