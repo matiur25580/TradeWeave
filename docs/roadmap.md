@@ -1,7 +1,7 @@
 # TradeWeave delivery roadmap
 
 - [x] Milestone 1 — Enterprise MERN foundation (implementation drafted; CI verified on feature branch; awaiting merge)
-- [ ] Milestone 2 — Enterprise identity, organization membership, and tenant-aware authorization (implementation on feature branch; awaiting CI verification)
+- [x] Milestone 2 — Enterprise identity, organization membership, and tenant-aware authorization (implementation and CI verified; PR #2 is open and stacked on Milestone 1)
 - [ ] Milestone 3 — Supplier and organization directory
 - [ ] Milestone 4 — Procurement and purchase-order lifecycle
 - [ ] Milestone 5 — Shipment orchestration and event timeline
