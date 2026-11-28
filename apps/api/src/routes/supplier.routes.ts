@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { isValidObjectId } from 'mongoose';
+import { isValidObjectId, Types } from 'mongoose';
 import { z } from 'zod';
 import { authenticate } from '../middleware/authenticate.js';
 import { requireOrganizationContext } from '../middleware/organization-context.js';
@@ -45,7 +45,14 @@ const transitions: Record<string, readonly string[]> = {
   blocked: ['on_hold', 'archived'],
   archived: [],
 };
-const safeSupplier = (supplier: Record<string, any>) => ({
+type SupplierRecord = {
+  _id: { toString(): string };
+  supplierCode?: unknown; name?: unknown; legalName?: unknown; supplierType?: unknown;
+  status?: unknown; countryCode?: unknown; website?: unknown; taxIdentifier?: unknown;
+  primaryContact?: unknown; addresses?: unknown; categories?: unknown; notes?: unknown;
+  createdAt?: unknown; updatedAt?: unknown;
+};
+const safeSupplier = (supplier: SupplierRecord) => ({
   id: supplier._id.toString(), supplierCode: supplier.supplierCode, name: supplier.name,
   legalName: supplier.legalName, supplierType: supplier.supplierType, status: supplier.status,
   countryCode: supplier.countryCode, website: supplier.website, taxIdentifier: supplier.taxIdentifier,
@@ -79,7 +86,7 @@ supplierRouter.get('/', requirePermission('trade:read'), async (req, res) => {
     Supplier.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
     Supplier.countDocuments(filter),
   ]);
-  res.json({ suppliers: records.map((record) => safeSupplier(record)), pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
+  res.json({ suppliers: records.map((record) => safeSupplier(record as unknown as SupplierRecord)), pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
 });
 
 supplierRouter.post('/', requirePermission('trade:write'), async (req, res) => {
@@ -90,7 +97,7 @@ supplierRouter.post('/', requirePermission('trade:write'), async (req, res) => {
   }
   const supplier = await Supplier.create({ ...parsed.data, organizationId: req.organization.id, createdBy: req.auth.userId, updatedBy: req.auth.userId });
   await SupplierAuditEvent.create({ organizationId: req.organization.id, supplierId: supplier._id, actorId: req.auth.userId, action: 'supplier.created', changes: { supplierCode: supplier.supplierCode, name: supplier.name }, requestId: req.requestId });
-  res.status(201).json({ supplier: safeSupplier(supplier.toObject()) });
+  res.status(201).json({ supplier: safeSupplier(supplier.toObject() as unknown as SupplierRecord) });
 });
 
 supplierRouter.get('/:supplierId', requirePermission('trade:read'), async (req, res) => {
@@ -104,7 +111,7 @@ supplierRouter.get('/:supplierId', requirePermission('trade:read'), async (req, 
     return;
   }
   const history = await SupplierAuditEvent.find({ organizationId: req.organization?.id, supplierId: supplier._id }).sort({ createdAt: -1 }).limit(50).lean();
-  res.json({ supplier: safeSupplier(supplier), history: history.map((event) => ({ id: event._id.toString(), action: event.action, actorId: event.actorId.toString(), changes: event.changes, createdAt: event.createdAt, requestId: event.requestId })) });
+  res.json({ supplier: safeSupplier(supplier as unknown as SupplierRecord), history: history.map((event) => ({ id: event._id.toString(), action: event.action, actorId: event.actorId.toString(), changes: event.changes, createdAt: event.createdAt, requestId: event.requestId })) });
 });
 
 supplierRouter.patch('/:supplierId', requirePermission('trade:write'), async (req, res) => {
@@ -129,11 +136,11 @@ supplierRouter.patch('/:supplierId', requirePermission('trade:write'), async (re
   const changes: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(parsed.data)) {
     if (value !== undefined) {
-      changes[key] = { from: (supplier as any).get(key), to: value };
-      (supplier as any).set(key, value);
+      changes[key] = { from: supplier.get(key), to: value };
+      supplier.set(key, value);
     }
   }
-  supplier.updatedBy = req.auth.userId as any;
+  supplier.updatedBy = new Types.ObjectId(req.auth.userId);
   await supplier.save();
   await SupplierAuditEvent.create({ organizationId: req.organization.id, supplierId: supplier._id, actorId: req.auth.userId, action: 'supplier.updated', changes, requestId: req.requestId });
   res.json({ supplier: safeSupplier(supplier.toObject()) });
