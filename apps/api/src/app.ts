@@ -8,6 +8,8 @@ import { errorHandler } from './middleware/error-handler.js';
 import { notFound } from './middleware/not-found.js';
 import { requestId } from './middleware/request-id.js';
 import { healthRouter } from './routes/health.routes.js';
+import { authRouter } from './routes/auth.routes.js';
+import { organizationRouter } from './routes/organization.routes.js';
 
 export const app = express();
 app.disable('x-powered-by');
@@ -19,5 +21,7 @@ app.use(requestId);
 app.use(rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: 'draft-8', legacyHeaders: false }));
 app.get('/api/v1', (_req, res) => res.json({ name: 'TradeWeave API', version: 'v1' }));
 app.use('/api/v1/health', healthRouter);
+app.use('/api/v1/auth', authRouter);
+app.use('/api/v1/organizations', organizationRouter);
 app.use(notFound);
 app.use(errorHandler);

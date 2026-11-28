@@ -72,6 +72,9 @@ The web app is exposed on port 8080, the API on port 4000, and MongoDB on port 2
 | WEB_ORIGIN | Allowed browser origin | http://localhost:5173 |
 | MONGODB_URI | MongoDB connection string | mongodb://localhost:27017/tradeweave |
 | LOG_LEVEL | Application log verbosity | info |
+| AUTH_ACCESS_TOKEN_SECRET | HS256 access-token signing secret (unique, high entropy in production) | development-only default |
+| AUTH_ACCESS_TOKEN_TTL | Access-token lifetime | 15m |
+| AUTH_REFRESH_TOKEN_DAYS | Refresh-session lifetime in days | 30 |
 
 Never commit a real `.env` file or production secrets.
 
@@ -83,6 +86,24 @@ Never commit a real `.env` file or production secrets.
 - Security headers, explicit CORS, payload limits, and rate limiting.
 - Separate liveness and readiness checks.
 - Tenant isolation and authorization will be enforced server-side when identity and domain modules are introduced.
+
+## Identity and organization access
+
+Milestone 2 adds the following API surface:
+
+| Method | Endpoint | Access |
+| --- | --- | --- |
+| POST | `/api/v1/auth/register` | Public; creates the first organization and owner membership |
+| POST | `/api/v1/auth/login` | Public |
+| POST | `/api/v1/auth/refresh` | HttpOnly refresh cookie |
+| POST | `/api/v1/auth/logout` | Revokes the current refresh session |
+| GET | `/api/v1/auth/me` | Bearer access token |
+| GET / POST | `/api/v1/organizations` | Bearer access token |
+| GET | `/api/v1/organizations/current` | Bearer token + verified `X-Organization-Id` |
+| GET / POST | `/api/v1/organizations/members` | Tenant membership + `members:read/manage` permission |
+| PATCH / DELETE | `/api/v1/organizations/members/:membershipId` | Tenant membership + `members:manage` permission |
+
+Organization member provisioning currently supports existing TradeWeave accounts; invitation emails and first-time invite acceptance are future work. See [identity and tenant security](docs/architecture/identity-and-tenancy.md) for the threat model and role boundaries.
 
 ## Project roadmap
 
