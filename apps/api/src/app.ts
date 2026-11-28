@@ -1,0 +1,23 @@
+import compression from 'compression';
+import cors from 'cors';
+import express from 'express';
+import rateLimit from 'express-rate-limit';
+import helmet from 'helmet';
+import { env } from './config/env.js';
+import { errorHandler } from './middleware/error-handler.js';
+import { notFound } from './middleware/not-found.js';
+import { requestId } from './middleware/request-id.js';
+import { healthRouter } from './routes/health.routes.js';
+
+export const app = express();
+app.disable('x-powered-by');
+app.use(helmet());
+app.use(cors({ origin: env.WEB_ORIGIN, credentials: true }));
+app.use(compression());
+app.use(express.json({ limit: '1mb' }));
+app.use(requestId);
+app.use(rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: 'draft-8', legacyHeaders: false }));
+app.get('/api/v1', (_req, res) => res.json({ name: 'TradeWeave API', version: 'v1' }));
+app.use('/api/v1/health', healthRouter);
+app.use(notFound);
+app.use(errorHandler);

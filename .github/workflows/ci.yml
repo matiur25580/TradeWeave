@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+    branches: [main, "feat/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Typecheck, lint, test and build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Report dependency audit
+        # Report current advisories without hiding them or blocking unrelated quality checks.
+        run: |
+          npm audit --json > "$RUNNER_TEMP/npm-audit.json" || true
+          node -e '
+            const audit = require(process.argv[1]);
+            const entries = Object.entries(audit.vulnerabilities ?? {});
+            console.log(`npm audit: ${audit.metadata?.vulnerabilities?.total ?? entries.length} vulnerabilities`);
+            for (const [name, item] of entries) {
+              const advisories = (item.via ?? [])
+                .filter((entry) => typeof entry === "object")
+                .map(({ title, url, severity, range }) => ({ title, url, severity, range }));
+              console.log(JSON.stringify({
+                package: name,
+                severity: item.severity,
+                direct: item.isDirect,
+                affectedRange: item.range,
+                fixAvailable: item.fixAvailable,
+                advisories
+              }));
+            }
+          ' "$RUNNER_TEMP/npm-audit.json"
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Test
+        run: npm test
+      - name: Build
+        run: npm run build

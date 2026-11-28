@@ -2,24 +2,92 @@
 
 **Enterprise Global Trade & Customs Intelligence Platform**
 
-TradeWeave is a multi-tenant platform concept for coordinating international trade operations across supplier management, procurement, cross-border shipments, customs documentation, trade compliance, landed-cost analysis, and operational intelligence.
+TradeWeave is a multi-tenant platform for coordinating international trade operations across supplier management, procurement, cross-border shipments, customs documentation, trade compliance, landed-cost analysis, and operational intelligence.
 
-## Project status
+> **Current milestone:** Milestone 1 — Enterprise MERN Foundation. Domain workflows are planned and will be delivered incrementally; they are not claimed as implemented yet.
 
-The repository is being developed incrementally. The initial milestone establishes the engineering foundation; domain workflows will be introduced in later milestones. Features are documented as planned until implemented and verified.
+## Architecture
 
-## Technology direction
+| Layer | Technology |
+| --- | --- |
+| Web | React 19, TypeScript, Vite |
+| API | Node.js 22, Express 5, TypeScript |
+| Data | MongoDB 8, Mongoose |
+| Validation | Zod |
+| Quality | ESLint, Prettier, Vitest |
+| Infrastructure | Docker, Docker Compose, GitHub Actions |
 
-- **Frontend:** React, TypeScript, Vite
-- **Backend:** Node.js, Express, TypeScript
-- **Database:** MongoDB with Mongoose
-- **Quality:** ESLint, Prettier, Vitest
-- **Infrastructure:** Docker and Docker Compose
+## Repository layout
 
-## Development
+```text
+apps/
+  api/                 Express API, configuration, middleware and tests
+  web/                 React application
+docker/                API and web container definitions
+docs/                  Architecture notes and roadmap
+.github/workflows/     CI pipeline
+```
 
-See the workspace-specific README and environment examples as they are added during Milestone 1.
+## Prerequisites
+
+- Node.js 22 or newer
+- npm 10 or newer
+- Docker Desktop / Docker Engine (recommended for MongoDB)
+
+## Local development
+
+1. Install dependencies: `npm install`
+2. Copy `.env.example` to `.env` and adjust values if needed.
+3. Start MongoDB locally, or run `docker compose up -d mongo`.
+4. Start both applications: `npm run dev`
+
+The web app runs at http://localhost:5173 and proxies API requests to http://localhost:4000. The API liveness endpoint is http://localhost:4000/api/v1/health.
+
+Run a complete local quality pass:
+
+```bash
+npm run typecheck
+npm run lint
+npm test
+npm run build
+npm run format:check
+```
+
+## Docker
+
+Start the complete stack with:
+
+```bash
+docker compose up --build
+```
+
+The web app is exposed on port 8080, the API on port 4000, and MongoDB on port 27017.
+
+## Environment variables
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| NODE_ENV | Runtime mode | development |
+| API_PORT | API listen port | 4000 |
+| WEB_ORIGIN | Allowed browser origin | http://localhost:5173 |
+| MONGODB_URI | MongoDB connection string | mongodb://localhost:27017/tradeweave |
+| LOG_LEVEL | Application log verbosity | info |
+
+Never commit a real `.env` file or production secrets.
+
+## Engineering principles
+
+- Strict TypeScript and validated configuration.
+- Versioned APIs and consistent error envelopes.
+- Request correlation IDs for traceability.
+- Security headers, explicit CORS, payload limits, and rate limiting.
+- Separate liveness and readiness checks.
+- Tenant isolation and authorization will be enforced server-side when identity and domain modules are introduced.
+
+## Project roadmap
+
+See [docs/roadmap.md](docs/roadmap.md) and [architecture notes](docs/architecture/README.md).
 
 ## Security
 
-Never commit real credentials, production secrets, private keys, or customer data. Use environment variables and local-only .env files.
+Please do not disclose vulnerabilities publicly before coordinating a fix. Do not use real customer information or credentials in issues, tests, or example data.
