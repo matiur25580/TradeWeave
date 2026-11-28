@@ -4,8 +4,7 @@
   "private": true,
   "description": "Enterprise Global Trade & Customs Intelligence Platform",
   "workspaces": [
-    "apps/*",
-    "packages/*"
+    "apps/*"
   ],
   "engines": {
     "node": ">=22.0.0",
