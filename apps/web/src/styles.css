@@ -52,3 +52,21 @@ input:focus, select:focus { border-color: #75e0c1; box-shadow: 0 0 0 3px #75e0c1
 .member div span { overflow: hidden; color: #91a4ba; font-size: 11px; text-overflow: ellipsis; }
 footer { padding: 24px 0 36px; border-top: 1px solid #1e3045; color: #71849b; font-size: 12px; }
 @media (max-width: 820px) { .shell { width: min(100% - 32px, 600px); } .auth-layout, .workspace-grid { grid-template-columns: 1fr; gap: 24px; } .auth-layout { padding: 54px 0; } .auth-intro h1 { font-size: 48px; } .welcome-row { align-items: flex-start; flex-direction: column; } .workspace { padding: 48px 0; } }
+
+.supplier-panel { margin-top: 20px; }
+.supplier-list { display: grid; gap: 0; margin: 18px 0; }
+.supplier-row { display: flex; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid #243a50; }
+.supplier-monogram { display: grid; place-items: center; width: 38px; height: 38px; flex: 0 0 38px; border-radius: 11px; color: #081321; background: #75e0c1; font-weight: 850; }
+.supplier-main { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.supplier-main strong { font-size: 13px; }
+.supplier-main span, .supplier-country { color: #91a4ba; font-size: 11px; text-transform: capitalize; }
+.supplier-status { padding: 5px 8px; border-radius: 99px; color: #b4d4f6; background: #203a56; font-size: 10px; font-weight: 800; text-transform: uppercase; white-space: nowrap; }
+.status-active { color: #a7dccc; background: #163c39; }
+.status-blocked { color: #ffc0c4; background: #3b1e2a; }
+.status-on_hold { color: #f3d49a; background: #49391f; }
+.status-archived { color: #d2d7df; background: #303a47; }
+.supplier-form { display: grid; grid-template-columns: 1fr 2fr; gap: 0 14px; margin-top: 22px; padding-top: 8px; border-top: 1px solid #243a50; }
+.supplier-form label { min-width: 0; }
+.supplier-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+.supplier-form > button { align-self: end; margin: 18px 0; }
+@media (max-width: 600px) { .supplier-form, .supplier-fields { grid-template-columns: 1fr; } .supplier-row { flex-wrap: wrap; } .supplier-status { margin-left: 50px; } }

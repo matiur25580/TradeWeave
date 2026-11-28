@@ -4,7 +4,7 @@
 
 TradeWeave is a multi-tenant platform for coordinating international trade operations across supplier management, procurement, cross-border shipments, customs documentation, trade compliance, landed-cost analysis, and operational intelligence.
 
-> **Current milestone:** Milestone 1 — Enterprise MERN Foundation. Domain workflows are planned and will be delivered incrementally; they are not claimed as implemented yet.
+> **Current delivery stage:** Milestones 1–2 establish the MERN foundation and enterprise identity/tenant authorization. Milestone 3 adds the supplier directory on the stacked feature branch; it remains under CI/review until its PR is integrated.
 
 ## Architecture
 
@@ -105,7 +105,7 @@ Milestone 2 adds the following API surface:
 
 Organization member provisioning currently supports existing TradeWeave accounts; invitation emails and first-time invite acceptance are future work. See [identity and tenant security](docs/architecture/identity-and-tenancy.md) for the threat model and role boundaries.
 
-## Project roadmap
+## Supplier directory (Milestone 3)\n\nThe supplier API is rooted at `/api/v1/suppliers` and requires a bearer access token plus a verified `X-Organization-Id`. Reads require `trade:read`; writes require `trade:write`. Supplier codes are unique within an organization. Listing supports pagination, text search, and status/type/country filters. Supplier profile changes and lifecycle transitions are recorded in append-only audit events.\n\n| Method | Endpoint | Access |\n| --- | --- | --- |\n| GET | `/api/v1/suppliers` | `trade:read` |\n| POST | `/api/v1/suppliers` | `trade:write` |\n| GET | `/api/v1/suppliers/:supplierId` | `trade:read` |\n| PATCH | `/api/v1/suppliers/:supplierId` | `trade:write` |\n| POST | `/api/v1/suppliers/:supplierId/status` | `trade:write` |\n| GET | `/api/v1/suppliers/:supplierId/history` | `trade:read` |\n\nSupplier document storage, sanctions screening, external registry verification, and procurement workflows remain future milestones.\n\n## Project roadmap
 
 See [docs/roadmap.md](docs/roadmap.md) and [architecture notes](docs/architecture/README.md).
 

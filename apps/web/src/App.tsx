@@ -4,6 +4,7 @@ type ApiStatus = 'checking' | 'online' | 'offline';
 type User = { id: string; name: string; email: string };
 type Organization = { id: string; name: string; slug: string; role: 'owner' | 'admin' | 'member' | 'viewer' };
 type Member = { membershipId: string; userId: string; name: string; email: string; role: string; joinedAt: string };
+type Supplier = { id: string; supplierCode: string; name: string; supplierType: string; status: string; countryCode: string; primaryContact?: { name?: string; email?: string } };
 
 async function request<T>(path: string, token?: string, organizationId?: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
@@ -27,6 +28,12 @@ export default function App() {
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [organizationId, setOrganizationId] = useState('');
   const [members, setMembers] = useState<Member[]>([]);
+  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+  const [supplierCode, setSupplierCode] = useState('');
+  const [supplierName, setSupplierName] = useState('');
+  const [supplierType, setSupplierType] = useState('manufacturer');
+  const [supplierCountry, setSupplierCountry] = useState('US');
+  const [supplierQuery, setSupplierQuery] = useState('');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -87,6 +94,15 @@ export default function App() {
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Unable to create organization.'); }
   }
 
+  async function createSupplier(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setError('');
+    try {
+      await request('/suppliers', token, organizationId, { method: 'POST', body: JSON.stringify({ supplierCode, name: supplierName, supplierType, countryCode: supplierCountry }) });
+      const result = await request<{ suppliers: Supplier[] }>('/suppliers?limit=50', token, organizationId);
+      setSuppliers(result.suppliers); setSupplierCode(''); setSupplierName('');
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Unable to create supplier.'); }
+  }
+
   async function addMember(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setError('');
     try {
@@ -100,6 +116,13 @@ export default function App() {
     await request<void>('/auth/logout', undefined, undefined, { method: 'POST' }).catch(() => undefined);
     setUser(null); setToken(''); setOrganizations([]); setOrganizationId(''); setMembers([]);
   }
+
+  useEffect(() => {
+    if (!token || !organizationId) { setSuppliers([]); return; }
+    request<{ suppliers: Supplier[] }>(`/suppliers?limit=50&q=${encodeURIComponent(supplierQuery)}`, token, organizationId)
+      .then((result) => setSuppliers(result.suppliers))
+      .catch(() => setSuppliers([]));
+  }, [token, organizationId, supplierQuery]);
 
   const activeOrganization = organizations.find((organization) => organization.id === organizationId);
 
@@ -146,9 +169,16 @@ export default function App() {
               <p className="hint">Membership and permissions are resolved by the API for every organization-scoped request.</p>
             </article>
           </div>
+          <article className="panel supplier-panel">
+            <div className="panel-heading"><div><p className="eyebrow">TRADE NETWORK</p><h2>Supplier directory</h2></div><span className="count">{suppliers.length}</span></div>
+            <label>Search suppliers<input value={supplierQuery} onChange={(event) => setSupplierQuery(event.target.value)} placeholder="Search name or supplier code" /></label>
+            {!organizationId ? <p className="muted">Select an organization to view its suppliers.</p> : suppliers.length === 0 ? <p className="muted">No suppliers yet. Add your first trusted trade partner.</p> : <div className="supplier-list">{suppliers.map((supplier) => <div className="supplier-row" key={supplier.id}><div className="supplier-monogram">{supplier.name.slice(0, 1).toUpperCase()}</div><div className="supplier-main"><strong>{supplier.name}</strong><span>{supplier.supplierCode} · {supplier.supplierType.replaceAll('-', ' ')}</span></div><span className={`supplier-status status-${supplier.status}`}>{supplier.status.replaceAll('_', ' ')}</span><span className="supplier-country">{supplier.countryCode}</span></div>)}</div>}
+            {activeOrganization && activeOrganization.role !== 'viewer' && <form className="supplier-form" onSubmit={createSupplier}><label>Supplier code<input value={supplierCode} onChange={(event) => setSupplierCode(event.target.value)} minLength={2} maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9_-]{1,31}" placeholder="SUP-001" required /></label><label>Supplier name<input value={supplierName} onChange={(event) => setSupplierName(event.target.value)} minLength={2} maxLength={160} placeholder="Acme Components Ltd." required /></label><div className="supplier-fields"><label>Supplier type<select value={supplierType} onChange={(event) => setSupplierType(event.target.value)}><option value="manufacturer">Manufacturer</option><option value="distributor">Distributor</option><option value="service-provider">Service provider</option><option value="freight-forwarder">Freight forwarder</option><option value="broker">Broker</option><option value="other">Other</option></select></label><label>Country code<input value={supplierCountry} onChange={(event) => setSupplierCountry(event.target.value.toUpperCase())} minLength={2} maxLength={2} pattern="[A-Za-z]{2}" required /></label></div><button className="secondary">Add supplier</button></form>}
+            <p className="hint">Supplier records are isolated by the server-verified organization context. Changes are recorded in supplier history.</p>
+          </article>
         </section>
       )}
-      <footer>TradeWeave · Milestone 2 · Enterprise identity & tenant access</footer>
+      <footer>TradeWeave · Milestone 3 · Supplier directory & tenant-scoped trade partners</footer>
     </main>
   );
 }
