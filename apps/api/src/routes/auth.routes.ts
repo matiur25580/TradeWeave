@@ -12,7 +12,7 @@ import { RefreshSession } from '../models/refresh-session.model.js';
 import { authenticate } from '../middleware/authenticate.js';
 
 export const authRouter = Router();
-authRouter.use(rateLimit({ windowMs: 15 * 60_000, limit: 10, standardHeaders: 'draft-8', legacyHeaders: false }));
+const signInLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 10, standardHeaders: 'draft-8', legacyHeaders: false });
 const credentialsSchema = z.object({ email: z.string().email().max(254).transform((value) => value.toLowerCase()), password: z.string().min(12).max(128) });
 const registerSchema = credentialsSchema.extend({ name: z.string().trim().min(2).max(100), organizationName: z.string().trim().min(2).max(120) });
 const refreshCookie = 'tw_refresh';
@@ -43,7 +43,7 @@ async function issueSession(user: { id: string; email: string }, req: Request, r
   return { accessToken: await createAccessToken(user), tokenType: 'Bearer' as const, expiresIn: env.AUTH_ACCESS_TOKEN_TTL };
 }
 
-authRouter.post('/register', async (req, res) => {
+authRouter.post('/register', signInLimiter, async (req, res) => {
   const parsed = registerSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Provide a valid name, email, password (12–128 characters), and organization name.', requestId: req.requestId } });
@@ -67,13 +67,19 @@ authRouter.post('/register', async (req, res) => {
     const session = await issueSession({ id: user.id, email: user.email }, req, res);
     res.status(201).json({ ...session, user: { id: user.id, name: user.name, email: user.email }, organization: { id: organization.id, name: organization.name, slug: organization.slug, role: 'owner' } });
   } catch (error) {
-    if (organizationId) await Organization.deleteOne({ _id: organizationId });
-    if (userId) await User.deleteOne({ _id: userId });
+    if (organizationId) {
+      await Membership.deleteMany({ organizationId });
+      await Organization.deleteOne({ _id: organizationId });
+    }
+    if (userId) {
+      await RefreshSession.deleteMany({ userId });
+      await User.deleteOne({ _id: userId });
+    }
     throw error;
   }
 });
 
-authRouter.post('/login', async (req, res) => {
+authRouter.post('/login', signInLimiter, async (req, res) => {
   const parsed = credentialsSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Provide a valid email and password.', requestId: req.requestId } });
