@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { NextFunction, Request, Response } from 'express';
 
 const { supplierFind, supplierCount, supplierCreate, auditCreate } = vi.hoisted(() => ({
   supplierFind: vi.fn(), supplierCount: vi.fn(), supplierCreate: vi.fn(), auditCreate: vi.fn(),
 }));
 vi.mock('../middleware/authenticate.js', () => ({ authenticate: (_req: unknown, _res: unknown, next: () => void) => next() }));
-vi.mock('../middleware/organization-context.js', () => ({ requireOrganizationContext: (req: any, _res: unknown, next: () => void) => { req.organization = { id: '507f1f77bcf86cd799439011', name: 'Northstar', slug: 'northstar' }; req.auth = { userId: '507f1f77bcf86cd799439012' }; req.membership = { id: 'membership-1', role: 'viewer' }; next(); } }));
-vi.mock('../middleware/require-permission.js', () => ({ requirePermission: (permission: string) => (req: any, res: any, next: () => void) => { if (permission === 'trade:write' && req.membership.role === 'viewer') return res.status(403).json({ error: { code: 'PERMISSION_DENIED' } }); next(); } }));
+vi.mock('../middleware/organization-context.js', () => ({ requireOrganizationContext: (req: Request, _res: Response, next: NextFunction) => { req.organization = { id: '507f1f77bcf86cd799439011', name: 'Northstar', slug: 'northstar' }; req.auth = { userId: '507f1f77bcf86cd799439012' }; req.membership = { id: 'membership-1', role: 'viewer' }; next(); } }));
+vi.mock('../middleware/require-permission.js', () => ({ requirePermission: (permission: string) => (req: Request, res: Response, next: NextFunction) => { if (permission === 'trade:write' && req.membership?.role === 'viewer') { res.status(403).json({ error: { code: 'PERMISSION_DENIED' } }); return; } next(); } }));
 vi.mock('../models/supplier.model.js', () => ({ Supplier: { find: supplierFind, countDocuments: supplierCount, create: supplierCreate } }));
 vi.mock('../models/supplier-audit-event.model.js', () => ({ SupplierAuditEvent: { create: auditCreate, find: vi.fn() } }));
 
