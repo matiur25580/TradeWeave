@@ -12,13 +12,13 @@
   },
   "dependencies": {
     "@vitejs/plugin-react": "5.0.4",
-    "vite": "7.1.12",
+    "vite": "7.3.8",
     "react": "19.2.0",
     "react-dom": "19.2.0"
   },
   "devDependencies": {
     "@types/react": "19.2.2",
     "@types/react-dom": "19.2.2",
-    "vitest": "3.2.4"
+    "vitest": "3.2.7"
   }
 }
