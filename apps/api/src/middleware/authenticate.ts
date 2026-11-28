@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import { verifyAccessToken } from '../auth/tokens.js';
+import { User } from '../models/user.model.js';
 
 export async function authenticate(req: Request, res: Response, next: NextFunction): Promise<void> {
   const header = req.header('authorization');
@@ -10,6 +11,11 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
   }
   try {
     const identity = await verifyAccessToken(match[1]);
+    const activeUser = await User.exists({ _id: identity.userId, status: 'active' });
+    if (!activeUser) {
+      res.status(401).json({ error: { code: 'ACCOUNT_UNAVAILABLE', message: 'The account is unavailable.', requestId: req.requestId } });
+      return;
+    }
     req.auth = identity;
     next();
   } catch {
