@@ -15,11 +15,11 @@
 
 ## Security baseline
 
-Helmet supplies secure HTTP headers. CORS is restricted to WEB_ORIGIN. JSON payloads are size-limited, requests receive correlation IDs, and a basic rate limit is applied. Authentication, tenant resolution, authorization, audit events, and domain-specific validation are intentionally deferred to later milestones rather than represented as implemented.
+Helmet supplies secure HTTP headers. CORS is restricted to WEB_ORIGIN. JSON payloads are size-limited, requests receive correlation IDs, and a basic rate limit is applied. Authentication uses verified bearer tokens; organization context is resolved from an active membership and organization record. Permission middleware enforces the role matrix. Supplier and purchase-order domains scope every query by the server-resolved organization. Supplier and purchase-order changes append domain audit events with actor and request correlation IDs.
 
 ## Data layer
 
-Mongoose is configured centrally. Domain schemas and tenant-scoped indexes will be added with the relevant domain milestones.
+Mongoose is configured centrally. Mongoose domain schemas use organization-scoped unique and query indexes. Purchase-order records reference active suppliers in the same organization, calculate line totals server-side, and enforce a one-way lifecycle.
 
 ## Supplier domain
 
