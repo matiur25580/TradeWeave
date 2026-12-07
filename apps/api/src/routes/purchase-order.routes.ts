@@ -56,7 +56,7 @@ type PurchaseOrderRecord = {
   closedAt?: Date; cancelledAt?: Date; createdAt?: Date; updatedAt?: Date;
 };
 const safeOrder = (order: PurchaseOrderRecord) => ({
-  id: order._id.toString(), purchaseOrderNumber: order.purchaseOrderNumber, supplierId: order.supplierId?.toString?.() ?? order.supplierId,
+  id: order._id.toString(), purchaseOrderNumber: order.purchaseOrderNumber, supplierId: typeof order.supplierId === 'object' && order.supplierId._id ? order.supplierId._id.toString() : order.supplierId.toString(),
   supplier: order.supplierId && typeof order.supplierId === 'object' && 'name' in order.supplierId && order.supplierId._id ? { id: order.supplierId._id.toString(), name: order.supplierId.name, supplierCode: order.supplierId.supplierCode } : undefined,
   status: order.status, currency: order.currency, lines: order.lines, subtotal: order.subtotal, notes: order.notes,
   expectedDeliveryDate: order.expectedDeliveryDate, submittedAt: order.submittedAt, approvedAt: order.approvedAt,
@@ -187,11 +187,16 @@ purchaseOrderRouter.post('/:purchaseOrderId/transitions', requirePermission('tra
   }
   const timestampField: Partial<Record<PurchaseOrderAction, string>> = { submit: 'submittedAt', approve: 'approvedAt', issue: 'issuedAt', acknowledge: 'acknowledgedAt', close: 'closedAt', cancel: 'cancelledAt' };
   const previousStatus = order.status;
-  order.status = nextStatus;
-  order.updatedBy = new Types.ObjectId(req.auth.userId);
   const timestamp = timestampField[action];
-  if (timestamp) order.set(timestamp, new Date());
-  await order.save();
+  const updated = await PurchaseOrder.findOneAndUpdate(
+    { _id: order._id, organizationId: req.organization.id, status: previousStatus },
+    { $set: { status: nextStatus, updatedBy: new Types.ObjectId(req.auth.userId), ...(timestamp ? { [timestamp]: new Date() } : {}) } },
+    { new: true },
+  );
+  if (!updated) {
+    res.status(409).json({ error: { code: 'PURCHASE_ORDER_STATE_CHANGED', message: 'The purchase order changed concurrently. Refresh and retry the action.', requestId: req.requestId } });
+    return;
+  }
   await PurchaseOrderAuditEvent.create({ organizationId: req.organization.id, purchaseOrderId: order._id, actorId: req.auth.userId, action: `purchase_order.${action === 'submit' ? 'submitted' : action === 'approve' ? 'approved' : action === 'issue' ? 'issued' : action === 'acknowledge' ? 'acknowledged' : action === 'close' ? 'closed' : 'cancelled'}`, changes: { status: { from: previousStatus, to: nextStatus } }, requestId: req.requestId });
-  res.json({ purchaseOrder: safeOrder(order.toObject() as unknown as PurchaseOrderRecord) });
+  res.json({ purchaseOrder: safeOrder(updated.toObject() as unknown as PurchaseOrderRecord) });
 });
