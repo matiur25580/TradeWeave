@@ -51,13 +51,13 @@ type PurchaseOrderRecord = {
   supplierId: { toString(): string; _id?: { toString(): string }; name?: string; supplierCode?: string };
   purchaseOrderNumber: string; status: string; currency: string;
   lines: Array<{ description: string; quantity: number; unitPrice: number; lineTotal: number }>;
-  subtotal: number; notes?: string; expectedDeliveryDate?: Date;
+  subtotal: number; notes?: string | null; expectedDeliveryDate?: Date | null;
   submittedAt?: Date; approvedAt?: Date; issuedAt?: Date; acknowledgedAt?: Date;
   closedAt?: Date; cancelledAt?: Date; createdAt?: Date; updatedAt?: Date;
 };
 const safeOrder = (order: PurchaseOrderRecord) => ({
   id: order._id.toString(), purchaseOrderNumber: order.purchaseOrderNumber, supplierId: order.supplierId?.toString?.() ?? order.supplierId,
-  supplier: order.supplierId && typeof order.supplierId === 'object' && 'name' in order.supplierId ? { id: order.supplierId._id.toString(), name: order.supplierId.name, supplierCode: order.supplierId.supplierCode } : undefined,
+  supplier: order.supplierId && typeof order.supplierId === 'object' && 'name' in order.supplierId && order.supplierId._id ? { id: order.supplierId._id.toString(), name: order.supplierId.name, supplierCode: order.supplierId.supplierCode } : undefined,
   status: order.status, currency: order.currency, lines: order.lines, subtotal: order.subtotal, notes: order.notes,
   expectedDeliveryDate: order.expectedDeliveryDate, submittedAt: order.submittedAt, approvedAt: order.approvedAt,
   issuedAt: order.issuedAt, acknowledgedAt: order.acknowledgedAt, closedAt: order.closedAt,
@@ -193,5 +193,5 @@ purchaseOrderRouter.post('/:purchaseOrderId/transitions', requirePermission('tra
   if (timestamp) order.set(timestamp, new Date());
   await order.save();
   await PurchaseOrderAuditEvent.create({ organizationId: req.organization.id, purchaseOrderId: order._id, actorId: req.auth.userId, action: `purchase_order.${action === 'submit' ? 'submitted' : action === 'approve' ? 'approved' : action === 'issue' ? 'issued' : action === 'acknowledge' ? 'acknowledged' : action === 'close' ? 'closed' : 'cancelled'}`, changes: { status: { from: previousStatus, to: nextStatus } }, requestId: req.requestId });
-  res.json({ purchaseOrder: safeOrder(order.toObject() as unknown as Record<string, any>) });
+  res.json({ purchaseOrder: safeOrder(order.toObject() as unknown as PurchaseOrderRecord) });
 });
