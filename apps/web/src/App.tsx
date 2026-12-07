@@ -180,7 +180,7 @@ export default function App() {
           {activeOrganization && <ProcurementWorkspace token={token} organizationId={organizationId} role={activeOrganization.role} />}
         </section>
       )}
-      <footer>TradeWeave · Milestone 3 · Supplier directory & tenant-scoped trade partners</footer>
+      <footer>TradeWeave · Milestone 4 · Procurement & purchase-order governance</footer>
     </main>
   );
 }
