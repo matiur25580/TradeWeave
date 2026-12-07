@@ -71,7 +71,7 @@ purchaseOrderRouter.get('/', requirePermission('trade:read'), async (req, res) =
   const filter: Record<string, unknown> = { organizationId: req.organization.id };
   if (status) filter.status = status;
   if (supplierId) filter.supplierId = supplierId;
-  if (q) filter.purchaseOrderNumber = { $regex: q.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&'), $options: 'i' };
+  if (q) filter.purchaseOrderNumber = { $regex: q.replace(/[.*+?^${}()|[\\]\\]/g, '\\q.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')'), $options: 'i' };
   const [records, total] = await Promise.all([
     PurchaseOrder.find(filter).populate('supplierId', 'name supplierCode').sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
     PurchaseOrder.countDocuments(filter),
