@@ -46,7 +46,16 @@ export function nextPurchaseOrderStatus(current: PurchaseOrderStatus, action: Pu
   return transitions[action][current] ?? null;
 }
 
-const safeOrder = (order: Record<string, any>) => ({
+type PurchaseOrderRecord = {
+  _id: { toString(): string };
+  supplierId: { toString(): string; _id?: { toString(): string }; name?: string; supplierCode?: string };
+  purchaseOrderNumber: string; status: string; currency: string;
+  lines: Array<{ description: string; quantity: number; unitPrice: number; lineTotal: number }>;
+  subtotal: number; notes?: string; expectedDeliveryDate?: Date;
+  submittedAt?: Date; approvedAt?: Date; issuedAt?: Date; acknowledgedAt?: Date;
+  closedAt?: Date; cancelledAt?: Date; createdAt?: Date; updatedAt?: Date;
+};
+const safeOrder = (order: PurchaseOrderRecord) => ({
   id: order._id.toString(), purchaseOrderNumber: order.purchaseOrderNumber, supplierId: order.supplierId?.toString?.() ?? order.supplierId,
   supplier: order.supplierId && typeof order.supplierId === 'object' && 'name' in order.supplierId ? { id: order.supplierId._id.toString(), name: order.supplierId.name, supplierCode: order.supplierId.supplierCode } : undefined,
   status: order.status, currency: order.currency, lines: order.lines, subtotal: order.subtotal, notes: order.notes,
@@ -76,7 +85,7 @@ if (q) filter.purchaseOrderNumber = { $regex: `^${q.replace(/[^a-zA-Z0-9-]/g, ''
     PurchaseOrder.find(filter).populate('supplierId', 'name supplierCode').sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
     PurchaseOrder.countDocuments(filter),
   ]);
-  res.json({ purchaseOrders: records.map((record) => safeOrder(record as unknown as Record<string, any>)), pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
+  res.json({ purchaseOrders: records.map((record) => safeOrder(record as unknown as PurchaseOrderRecord)), pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
 });
 
 purchaseOrderRouter.post('/', requirePermission('trade:write'), async (req, res) => {
@@ -115,7 +124,7 @@ purchaseOrderRouter.get('/:purchaseOrderId', requirePermission('trade:read'), as
     return;
   }
   const history = await PurchaseOrderAuditEvent.find({ organizationId: req.organization.id, purchaseOrderId: order._id }).sort({ createdAt: -1 }).limit(50).lean();
-  res.json({ purchaseOrder: safeOrder(order as unknown as Record<string, any>), history: history.map((event) => ({ id: event._id.toString(), action: event.action, actorId: event.actorId.toString(), changes: event.changes, createdAt: event.createdAt, requestId: event.requestId })) });
+  res.json({ purchaseOrder: safeOrder(order as unknown as PurchaseOrderRecord), history: history.map((event) => ({ id: event._id.toString(), action: event.action, actorId: event.actorId.toString(), changes: event.changes, createdAt: event.createdAt, requestId: event.requestId })) });
 });
 
 purchaseOrderRouter.patch('/:purchaseOrderId', requirePermission('trade:write'), async (req, res) => {
@@ -148,7 +157,7 @@ purchaseOrderRouter.patch('/:purchaseOrderId', requirePermission('trade:write'),
   order.updatedBy = new Types.ObjectId(req.auth.userId);
   await order.save();
   await PurchaseOrderAuditEvent.create({ organizationId: req.organization.id, purchaseOrderId: order._id, actorId: req.auth.userId, action: 'purchase_order.updated', changes: { fields: Object.keys(parsed.data) }, requestId: req.requestId });
-  res.json({ purchaseOrder: safeOrder(order.toObject() as unknown as Record<string, any>) });
+  res.json({ purchaseOrder: safeOrder(order.toObject() as unknown as PurchaseOrderRecord) });
 });
 
 purchaseOrderRouter.post('/:purchaseOrderId/transitions', requirePermission('trade:write'), async (req, res) => {
