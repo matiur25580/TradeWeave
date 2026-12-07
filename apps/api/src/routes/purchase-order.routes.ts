@@ -18,7 +18,7 @@ const lineSchema = z.object({
   unitPrice: z.number().finite().min(0).max(1000000000),
 });
 const orderInput = z.object({
-  supplierId: z.string().regex(/^[a-f\\d]{24}$/i),
+  supplierId: z.string().regex(/^[a-f\d]{24}$/i),
   currency: z.string().trim().regex(/^[a-z]{3}$/i).transform((value) => value.toUpperCase()),
   lines: z.array(lineSchema).min(1).max(100),
   notes: z.string().trim().max(2000).optional(),
@@ -61,7 +61,7 @@ purchaseOrderRouter.get('/', requirePermission('trade:read'), async (req, res) =
     limit: z.coerce.number().int().min(1).max(100).default(20),
     q: z.string().trim().max(80).optional(),
     status: z.enum(['draft', 'submitted', 'approved', 'issued', 'acknowledged', 'closed', 'cancelled']).optional(),
-    supplierId: z.string().regex(/^[a-f\\d]{24}$/i).optional(),
+    supplierId: z.string().regex(/^[a-f\d]{24}$/i).optional(),
   }).safeParse(req.query);
   if (!parsed.success || !req.organization) {
     res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Invalid purchase order filters or pagination values.', requestId: req.requestId } });
@@ -71,7 +71,7 @@ purchaseOrderRouter.get('/', requirePermission('trade:read'), async (req, res) =
   const filter: Record<string, unknown> = { organizationId: req.organization.id };
   if (status) filter.status = status;
   if (supplierId) filter.supplierId = supplierId;
-  if (q) filter.purchaseOrderNumber = { $regex: q.replace(/[.*+?^${}()|[\\]\\]/g, '\\q.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')'), $options: 'i' };
+  if (q) filter.purchaseOrderNumber = { $regex: q.replace(/[.*+?^${}()|[\\]\\]/g, '\\q.replace(/[.*+?^${}()|[\\]\\]/g, '\\q.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')')'), $options: 'i' };
   const [records, total] = await Promise.all([
     PurchaseOrder.find(filter).populate('supplierId', 'name supplierCode').sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
     PurchaseOrder.countDocuments(filter),
