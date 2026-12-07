@@ -6,7 +6,7 @@ TradeWeave is a TypeScript MERN platform direction for coordinating internationa
 
 Its long-term goal is to provide enterprises with a governed workspace for trade data and operational workflows while preserving organization boundaries, traceability, and human review.
 
-> **Repository status (November 29, 2026):** Milestone 1 — the enterprise MERN foundation — is integrated into `main`. Milestone 2 identity/tenant authorization and Milestone 3 supplier directory are being delivered together in open draft PR #4. PR #4 is not merged. The current `main` branch therefore does not yet include authentication, organization administration, or supplier-management APIs. This README distinguishes implemented foundation from proposed work and roadmap concepts.
+> **Repository status (December 7, 2026):** Milestones 1–3 are integrated into `main`: enterprise MERN foundation, identity and organization tenancy, and tenant-scoped supplier directory. Milestone 4 — procurement and purchase-order lifecycle — is being implemented on a feature branch and is not yet part of `main`.
 
 ## Product vision
 
@@ -113,7 +113,7 @@ Milestone 1 provides the enterprise application foundation:
 - Dockerfiles and Docker Compose for local web, API, and MongoDB services
 - ESLint, Prettier, Vitest, TypeScript checks, and GitHub Actions CI
 
-The current web page is a foundation preview that checks API liveness. Its supplier, shipment, and compliance tiles are product direction, not connected operational features.
+The authenticated web workspace includes organization/member administration and a tenant-scoped supplier directory. Procurement and purchase-order functionality is introduced by Milestone 4 and remains subject to PR review and CI verification.
 
 ### API endpoints on main
 
@@ -121,7 +121,7 @@ The current web page is a foundation preview that checks API liveness. Its suppl
 | --- | --- | --- |
 | GET | `/api/v1` | API name and version |
 | GET | `/api/v1/health` | Process liveness |
-| GET | `/api/v1/health/ready` | Readiness including MongoDB connectivity |
+| GET | `/api/v1/health/ready` | Readiness including MongoDB connectivity |\n| GET/POST/PATCH | `/api/v1/suppliers` | Tenant-scoped supplier directory and lifecycle |\n| GET/POST/PATCH | `/api/v1/purchase-orders` | Tenant-scoped purchase-order listing and draft management |\n| POST | `/api/v1/purchase-orders/:purchaseOrderId/transitions` | Governed purchase-order lifecycle transitions |
 
 Authentication, tenant context, supplier CRUD, shipment workflows, customs documents, and trade-compliance endpoints are not present in main.
 
@@ -130,43 +130,15 @@ Authentication, tenant context, supplier CRUD, shipment workflows, customs docum
 | Milestone | Scope | Repository status |
 | --- | --- | --- |
 | M1 — Enterprise foundation | MERN workspaces, API/web, MongoDB, local containers, security baseline, tests and CI | Integrated into `main` via PR #1 |
-| M2 — Identity & tenant authorization | Password hashing, JWT access tokens, rotating refresh sessions, organizations, memberships, roles, tenant middleware | Included in open draft PR #4; not merged |
-| M3 — Supplier directory | Tenant-scoped supplier records, organization-local supplier codes, search/filter/pagination, status lifecycle, audit events and UI | Included in open draft PR #4; not merged |
-| M4 — Procurement & purchase orders | Requisitions, sourcing, purchase-order lifecycle | Roadmap |
+| M2 — Identity & tenant authorization | Password hashing, JWT access tokens, rotating refresh sessions, organizations, memberships, roles, tenant middleware | Integrated into `main` via PR #4 |
+| M3 — Supplier directory | Tenant-scoped supplier records, organization-local supplier codes, search/filter/pagination, status lifecycle, audit events and UI | Integrated into `main` via PR #4 |
+| M4 — Procurement & purchase orders | Supplier-linked purchase orders, calculated line totals, draft editing, approvals, issuance, acknowledgement, closeout and audit history | Implemented on `feat/milestone-4-procurement-purchase-orders`; awaiting CI and merge |
 | M5 — Shipment orchestration | Shipment records, carrier milestones, event timeline | Roadmap |
 | M6 — Customs & trade compliance | Customs document packs, evidence, compliance review | Roadmap |
 | M7 — Landed-cost intelligence | Duties, freight, insurance, allocation and reconciliation | Roadmap |
 | M8 — Operational intelligence | Dashboards, auditability and hardening | Roadmap |
 
-PR #2 (identity) and PR #3 (supplier directory) were merged into their parent feature branches, not into `main`. PR #4 is the integration PR that publishes M2 and M3 together on top of M1. Preserve this dependency chain when adding later milestones.
-
-### Proposed M2 — Identity and tenant authorization
-
-The open PR #4 proposes:
-- bcrypt password hashing and short-lived HS256 JWT access tokens
-- opaque refresh tokens stored as SHA-256 hashes, with rotation and reuse detection
-- HttpOnly refresh cookies and session revocation
-- Organization creation and active memberships
-- Server-side organization context resolution using a client organization selector
-- Role-based permissions for owner, admin, member, and viewer
-- Authenticated web session and organization/member management APIs
-
-The proposal does not include email verification, password reset, MFA, SSO, SCIM, or a production identity-provider integration. Do not treat M2 as part of main until PR #4 is merged.
-
-### Proposed M3 — Tenant-scoped supplier directory
-
-The same open PR #4 proposes:
-- Supplier records scoped to the resolved organization
-- Organization-local supplier codes and uniqueness constraints
-- Supplier identity, legal name, type, contact and address metadata
-- Draft, active, on-hold, blocked, and archived lifecycle states
-- Bounded pagination and search/filter by relevant supplier fields
-- Update/archive workflows with organization-scoped audit events
-- Supplier management API and initial UI
-
-Supplier evidence/document storage, external registry verification, sanctions screening, and procurement workflows are explicitly deferred in the PR notes. The current default branch does not yet include this supplier module.
-
-## Product roadmap
+## Implemented M2 and M3\n\nIdentity, organization membership, server-resolved tenant context, role permissions, rotating refresh sessions, and tenant-scoped supplier records are integrated into `main`. PR #4 is the integration merge for M2 and M3. Supplier records are isolated by organization, supplier codes are unique within each organization, and supplier changes are recorded in supplier history.\n\n## Product roadmap
 
 After identity, tenancy, and supplier directory are integrated and validated, the intended domain roadmap is:
 
@@ -275,7 +247,7 @@ The GitHub Actions CI workflow runs TypeScript checks, lint, tests, and producti
 
 ## Contributing
 
-Milestones are developed through pull requests. Preserve the dependency order: M1 is on `main`; M2 and M3 are integrated in open PR #4; procurement and later trade-domain milestones should build on the integrated foundation. Keep implementation claims aligned with merged code and verified CI.
+Milestones are developed through pull requests. M1–M3 are integrated into `main`; procurement and later trade-domain milestones build on the verified tenant and supplier foundation. Do not claim customs filing, carrier booking, bank payment, sanctions adjudication, or legal determinations as delivered capabilities. Keep implementation claims aligned with merged code and verified CI.
 
 ## License
 

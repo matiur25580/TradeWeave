@@ -70,3 +70,13 @@ footer { padding: 24px 0 36px; border-top: 1px solid #1e3045; color: #71849b; fo
 .supplier-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
 .supplier-form > button { align-self: end; margin: 18px 0; }
 @media (max-width: 600px) { .supplier-form, .supplier-fields { grid-template-columns: 1fr; } .supplier-row { flex-wrap: wrap; } .supplier-status { margin-left: 50px; } }
+
+.procurement-form { grid-template-columns: 1fr 1fr; }
+.procurement-form > button { justify-self: start; min-width: 220px; }
+.status-submitted { color: #f3d49a; background: #49391f; }
+.status-approved { color: #a7dccc; background: #163c39; }
+.status-issued { color: #c8c3ff; background: #302d56; }
+.status-acknowledged { color: #b4d4f6; background: #203a56; }
+.status-closed { color: #a7dccc; background: #163c39; }
+.status-cancelled { color: #ffc0c4; background: #3b1e2a; }
+@media (max-width: 600px) { .procurement-form { grid-template-columns: 1fr; } .procurement-form > button { width: 100%; } }
