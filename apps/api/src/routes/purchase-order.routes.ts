@@ -52,8 +52,8 @@ type PurchaseOrderRecord = {
   purchaseOrderNumber: string; status: string; currency: string;
   lines: Array<{ description: string; quantity: number; unitPrice: number; lineTotal: number }>;
   subtotal: number; notes?: string | null; expectedDeliveryDate?: Date | null;
-  submittedAt?: Date; approvedAt?: Date; issuedAt?: Date; acknowledgedAt?: Date;
-  closedAt?: Date; cancelledAt?: Date; createdAt?: Date; updatedAt?: Date;
+  submittedAt?: Date | null; approvedAt?: Date | null; issuedAt?: Date | null; acknowledgedAt?: Date | null;
+  closedAt?: Date | null; cancelledAt?: Date | null; createdAt?: Date | null; updatedAt?: Date | null;
 };
 const safeOrder = (order: PurchaseOrderRecord) => ({
   id: order._id.toString(), purchaseOrderNumber: order.purchaseOrderNumber, supplierId: typeof order.supplierId === 'object' && order.supplierId._id ? order.supplierId._id.toString() : order.supplierId.toString(),
