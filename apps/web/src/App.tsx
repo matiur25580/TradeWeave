@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { ProcurementWorkspace } from './ProcurementWorkspace.js';
 
 type ApiStatus = 'checking' | 'online' | 'offline';
 type User = { id: string; name: string; email: string };
@@ -176,6 +177,7 @@ export default function App() {
             {activeOrganization && activeOrganization.role !== 'viewer' && <form className="supplier-form" onSubmit={createSupplier}><label>Supplier code<input value={supplierCode} onChange={(event) => setSupplierCode(event.target.value)} minLength={2} maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9_-]{1,31}" placeholder="SUP-001" required /></label><label>Supplier name<input value={supplierName} onChange={(event) => setSupplierName(event.target.value)} minLength={2} maxLength={160} placeholder="Acme Components Ltd." required /></label><div className="supplier-fields"><label>Supplier type<select value={supplierType} onChange={(event) => setSupplierType(event.target.value)}><option value="manufacturer">Manufacturer</option><option value="distributor">Distributor</option><option value="service-provider">Service provider</option><option value="freight-forwarder">Freight forwarder</option><option value="broker">Broker</option><option value="other">Other</option></select></label><label>Country code<input value={supplierCountry} onChange={(event) => setSupplierCountry(event.target.value.toUpperCase())} minLength={2} maxLength={2} pattern="[A-Za-z]{2}" required /></label></div><button className="secondary">Add supplier</button></form>}
             <p className="hint">Supplier records are isolated by the server-verified organization context. Changes are recorded in supplier history.</p>
           </article>
+          {activeOrganization && <ProcurementWorkspace token={token} organizationId={organizationId} role={activeOrganization.role} />}
         </section>
       )}
       <footer>TradeWeave · Milestone 3 · Supplier directory & tenant-scoped trade partners</footer>
