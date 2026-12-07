@@ -4,8 +4,8 @@ import { calculatePurchaseOrderTotals, nextPurchaseOrderStatus } from './routes/
 describe('purchase order calculations', () => {
   it('rounds each line to currency minor units before summing', () => {
     expect(calculatePurchaseOrderTotals([
-      { description: 'Widget A', quantity: 3, unitPrice: 10.105 },
-      { description: 'Widget B', quantity: 2, unitPrice: 4.5 },
+      { quantity: 3, unitPrice: 10.105 },
+      { quantity: 2, unitPrice: 4.5 },
     ])).toMatchObject({ lines: [{ lineTotal: 30.32 }, { lineTotal: 9 }], subtotal: 39.32 });
   });
 });
